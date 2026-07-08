@@ -1,4 +1,3 @@
-#include <cstdio>
 #include <iostream>
 #include <ostream>
 #include <string>
@@ -16,7 +15,7 @@ int main() {
     std::cout << "$ ";
 
     std::string command;
-    std::cin >> command;
+    std::getline(std::cin, command);
 
     std::cout << "COMANDO: " << command << std::endl;
 
