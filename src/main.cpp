@@ -1,5 +1,6 @@
 #include <cstdio>
 #include <iostream>
+#include <ostream>
 #include <string>
 
 void error_message(std::string command) {
@@ -17,7 +18,7 @@ int main() {
     std::string command;
     std::cin >> command;
 
-    printf(command);
+    std::cout << command << std::endl;
 
     if (command == "exit") {
       break;
