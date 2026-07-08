@@ -18,7 +18,7 @@ int main() {
     std::string command;
     std::cin >> command;
 
-    std::cout << command << std::endl;
+    std::cout << "COMANDO: " << command << std::endl;
 
     if (command == "exit") {
       break;
