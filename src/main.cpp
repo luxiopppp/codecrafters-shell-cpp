@@ -19,11 +19,12 @@ int main() {
     if (command == "exit") {
       break;
     }
-    if (command.substr(0, 5) == "echo ") {
+    else if (command.substr(0, 5) == "echo ") {
       std::cout << command.substr(5) << std::endl;
     }
-        
-    error_message(command);
+    else { 
+      error_message(command);
+    }
   }
 
 }
