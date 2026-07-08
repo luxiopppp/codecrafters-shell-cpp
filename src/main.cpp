@@ -1,6 +1,10 @@
 #include <iostream>
 #include <string>
 
+void error_message(std::string command) {
+  std::cout << command << ": command not found\n";
+}
+
 int main() {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
@@ -8,4 +12,9 @@ int main() {
 
   // TODO: Uncomment the code below to pass the first stage
   std::cout << "$ ";
+
+  std::string command;
+  std::cin >> command;
+
+  error_message(command);
 }
