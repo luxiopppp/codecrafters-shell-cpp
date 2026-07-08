@@ -15,6 +15,10 @@ int main() {
 
     std::string command;
     std::cin >> command;
+
+    if (command == "exit") {
+      break;
+    }
         
     error_message(command);
   }
