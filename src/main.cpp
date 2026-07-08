@@ -34,7 +34,7 @@ int main() {
     else if (command.substr(0, 5) == "type ") {
       std::string type = type_command(command.substr(5));
       if (type == "builtin") {
-        std::cout << command.substr(5) << "is a shell builtin" << std::endl;
+        std::cout << command.substr(5) << " is a shell builtin" << std::endl;
       }
       else {
         std::cout << command.substr(5) << ": not found" << std::endl;
