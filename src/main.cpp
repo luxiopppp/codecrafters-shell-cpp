@@ -10,11 +10,13 @@ int main() {
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
 
-  // TODO: Uncomment the code below to pass the first stage
-  std::cout << "$ ";
+  while (true) {
+    std::cout << "$ ";
 
-  std::string command;
-  std::cin >> command;
+    std::string command;
+    std::cin >> command;
+        
+    error_message(command);
+  }
 
-  error_message(command);
 }
