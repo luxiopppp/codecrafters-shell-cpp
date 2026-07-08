@@ -2,7 +2,7 @@
 #include <string>
 
 void error_message(std::string command) {
-  std::cout << command << ": command not found\n";
+  std::cout << command << ": command not found" << std::endl;
 }
 
 int main() {
