@@ -1,3 +1,4 @@
+#include <cstdio>
 #include <iostream>
 #include <string>
 
@@ -15,6 +16,8 @@ int main() {
 
     std::string command;
     std::cin >> command;
+
+    printf(command);
 
     if (command == "exit") {
       break;
