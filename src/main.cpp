@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <iterator>
 #include <ostream>
@@ -25,11 +26,13 @@ void type_command(std::string input) {
     std::string pathsplit;
     while (std::getline(path_stream, pathsplit, ':')) {
       std::string filepath = pathsplit + '/' + input;
-      std::cout << filepath << std::endl;
-      // if (access(filepath.c_str(), X_OK) == 0) {
-      //     std::cout << input << " is " << filepath << std::endl;
-      //     return;
-      // }
+      if (std::filesystem::exists(filepath) &&   
+            (std::filesystem::status(filepath).permissions() & std::filesystem::perms::owner_exec) != std::filesystem::perms::none || 
+            (std::filesystem::status(filepath).permissions() & std::filesystem::perms::group_exec) != std::filesystem::perms::none || 
+            (std::filesystem::status(filepath).permissions() & std::filesystem::perms::others_exec) != std::filesystem::perms::none) {
+          std::cout << input << " is " << filepath << std::endl;
+          return;
+      }
     }   
     std::cout << input << ": not found" << std::endl;
   }
