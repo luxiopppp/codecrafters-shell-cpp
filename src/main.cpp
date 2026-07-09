@@ -22,14 +22,14 @@ void type_command(std::string input) {
   } else {
     std::string pathvar = std::getenv("PATH");
     std::istringstream path_stream(pathvar);
-
     std::string pathsplit;
     while (std::getline(path_stream, pathsplit, ':')) {
       std::string filepath = pathsplit + '/' + input;
-      if (access(filepath.c_str(), X_OK) == 0) {
-          std::cout << input << " is " << filepath << std::endl;
-          return;
-      }
+      std::cout << filepath << std::endl;
+      // if (access(filepath.c_str(), X_OK) == 0) {
+      //     std::cout << input << " is " << filepath << std::endl;
+      //     return;
+      // }
     }   
     std::cout << input << ": not found" << std::endl;
   }
