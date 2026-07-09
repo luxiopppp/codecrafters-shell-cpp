@@ -1,17 +1,43 @@
+#include <algorithm>
+#include <cstdlib>
 #include <iostream>
+#include <iterator>
 #include <ostream>
+#include <sstream>
 #include <string>
+#include <vector>
 
-void error_message(std::string command) {
-  std::cout << command << ": command not found" << std::endl;
+std::vector<std::string> valid_commands = {"exit", "echo", "type"};
+
+void error_message(std::string input) {
+  std::cout << input << ": command not found" << std::endl;
 }
 
-std::string type_command(std::string args) {
-  if (args == "exit" || args == "echo" || args == "type") {
-    return "builtin";
-  }
+void type_command(std::string input) {
+  input.erase(0,5);
+  auto args = std::find(std::begin(valid_commands), std::end(valid_commands), input);
   
-  return "";
+  if (args != std::end(valid_commands)) {
+    std::cout << input << " is a shell builtin" << std::endl;
+  } else {
+    std::string pathvar = std::getenv("PATH");
+    std::istringstream path_stream(pathvar);
+
+    std::string pathsplit;
+    while (std::getline(path_stream, pathsplit, ':')) {
+      std::string filepath = pathsplit + '/' + input;
+      if (access(filepath.c_str(), X_OK) == 0) {
+          std::cout << input << " is " << filepath << std::endl;
+          return;
+      }
+    }   
+    std::cout << input << ": not found" << std::endl;
+  }
+}
+
+void echo_command(std::string input) {
+  input.erase(0,5);
+  std::cout << input << std::endl;
 }
 
 int main() {
@@ -22,26 +48,20 @@ int main() {
   while (true) {
     std::cout << "$ ";
 
-    std::string command;
-    std::getline(std::cin, command);
+    std::string input;
+    std::getline(std::cin, input);
 
-    if (command == "exit") {
+    if (input == "exit") {
       break;
     }
-    else if (command.substr(0, 5) == "echo ") {
-      std::cout << command.substr(5) << std::endl;
+    else if (input.substr(0, 5) == "echo ") {
+      echo_command(input);
     }
-    else if (command.substr(0, 5) == "type ") {
-      std::string type = type_command(command.substr(5));
-      if (type == "builtin") {
-        std::cout << command.substr(5) << " is a shell builtin" << std::endl;
-      }
-      else {
-        std::cout << command.substr(5) << ": not found" << std::endl;
-      }
+    else if (input.substr(0, 5) == "type ") {
+      type_command(input);    
     }
     else { 
-      error_message(command);
+      error_message(input);
     }
   }
 
