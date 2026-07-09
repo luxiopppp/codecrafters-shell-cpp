@@ -26,10 +26,10 @@ void type_command(std::string input) {
     std::string pathsplit;
     while (std::getline(path_stream, pathsplit, ':')) {
       std::string filepath = pathsplit + '/' + input;
-      if (std::filesystem::exists(filepath) &&   
+      if (std::filesystem::exists(filepath) && (
             (std::filesystem::status(filepath).permissions() & std::filesystem::perms::owner_exec) != std::filesystem::perms::none || 
             (std::filesystem::status(filepath).permissions() & std::filesystem::perms::group_exec) != std::filesystem::perms::none || 
-            (std::filesystem::status(filepath).permissions() & std::filesystem::perms::others_exec) != std::filesystem::perms::none) {
+            (std::filesystem::status(filepath).permissions() & std::filesystem::perms::others_exec) != std::filesystem::perms::none)) {
           std::cout << input << " is " << filepath << std::endl;
           return;
       }
