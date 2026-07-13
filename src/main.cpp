@@ -120,7 +120,7 @@ void echo_command(std::string command) {
 }
 
 void print_working_directory(const std::vector<std::string>&) {
-  std::cout << "hola!!" << std::endl;
+  std::cout << std::filesystem::current_path().string() << std::endl;
 }
 
 void execute_command(const std::vector<std::string> &args) {
