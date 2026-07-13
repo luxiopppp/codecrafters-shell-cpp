@@ -26,14 +26,7 @@ extern std::unordered_map<std::string, CommandHandler> builtins;
 
 std::unordered_map<std::string, CommandHandler> builtins = {
   {"exit", exit_command},
-  {"echo", [](const std::vector<std::string> &args) {
-    for (size_t i = 1; i < args.size(); ++i) {
-      std::cout << args[i];
-      if (i+1 < args.size()) std::cout << " ";
-    }
-    std::cout << std::endl;
-    return true;
-  }},
+  {"echo", echo_command},
   {"type", type_command},
   {"pwd", print_working_directory},
 };
@@ -92,10 +85,11 @@ std::vector<std::string> tokenize(const std::string &input) {
 
 bool error_message(std::string command) {
   std::cout << command << ": command not found" << std::endl;
+  return true;
 }
 
 bool exit_command(const std::vector<std::string> &) {
-  ;
+  return false;
 }
 
 bool type_command(const std::vector<std::string> &args) {
@@ -123,9 +117,12 @@ bool type_command(const std::vector<std::string> &args) {
   return true;
 }
 
-bool echo_command(std::string command) {
-  command.erase(0,5);
-  std::cout << command << std::endl;
+bool echo_command(const std::vector<std::string>& args) {
+  for (size_t i = 1; i < args.size(); i++) {
+    std::cout << args[i];
+    if (i+1 < args.size()) std::cout << ' ';
+  }
+  std::cout << std::endl;
   return true;
 }
 
@@ -141,8 +138,7 @@ bool execute_command(const std::vector<std::string> &args) {
   
   auto it = builtins.find(keyword);
   if (it != builtins.end()) {
-    it->second(args);
-    return true;
+    return it->second(args);
   } 
 
   auto path = find_executable(keyword);
@@ -160,11 +156,9 @@ void repl() {
     std::cout << "$ ";
     std::string input;
     std::getline(std::cin, input);
-
-    if (input == "exit") break;
     
     auto tokens = tokenize(input);
-    execute_command(tokens);
+    if(!execute_command(tokens)) break;
   }
 }
 
