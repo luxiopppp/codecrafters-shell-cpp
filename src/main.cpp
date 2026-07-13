@@ -10,34 +10,31 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <unistd.h>
+#include <sys/wait.h>
 
 std::vector<std::string> valid_commands = {"exit", "echo", "type"};
 
-void error_message(std::string command) {
-  std::cout << command << ": command not found" << std::endl;
-}
-
-void type_command(std::string command) {
-  command.erase(0,5);
-  auto it = std::find(std::begin(valid_commands), std::end(valid_commands), command);
-  
-  if (it != std::end(valid_commands)) {
-    std::cout << command << " is a shell builtin" << std::endl;
-    return;
-  } 
-
-  auto path = find_executable(command);
-  if (path.has_value()) {
-    std::cout << command << " is " << path.value() << std::endl;
+void run_external(const std::vector<std::string> &tokens) {
+  std::vector<char*> argv;
+  for (const auto &token : tokens) {
+    argv.push_back(const_cast<char*>(token.c_str()));
   }
-  else {
-    std::cout << command << ": not found" << std::endl;
-  }
-}
+  argv.push_back(nullptr);
 
-void echo_command(std::string command) {
-  command.erase(0,5);
-  std::cout << command << std::endl;
+  pid_t pid = fork();
+
+  if (pid == 0) {
+    execvp(argv[0], argv.data());
+
+    std::cerr << "execvp failed" << std::endl;
+    std::exit(1);
+  } else if (pid > 0) {
+    int status;
+    waitpid(pid, &status, 0);
+  } else {
+    std::cerr << "fork failed" << std::endl;
+  }
 }
 
 std::optional<std::string> find_executable(const std::string &command) {
@@ -70,12 +67,46 @@ std::vector<std::string> tokenize(const std::string &input) {
   return tokens;
 }
 
-int execute_command(std::string &command) {
-  const auto parsed_command = tokenize(command);
-  if () {
+void error_message(std::string command) {
+  std::cout << command << ": command not found" << std::endl;
+}
+
+void type_command(std::string command) {
+  command.erase(0,5);
+  auto it = std::find(std::begin(valid_commands), std::end(valid_commands), command);
+  
+  if (it != std::end(valid_commands)) {
+    std::cout << command << " is a shell builtin" << std::endl;
+    return;
+  } 
+
+  auto path = find_executable(command);
+  if (path.has_value()) {
+    std::cout << command << " is " << path.value() << std::endl;
   }
   else {
-    error_message(parsed_command[0]);
+    std::cout << command << ": not found" << std::endl;
+  }
+}
+
+void echo_command(std::string command) {
+  command.erase(0,5);
+  std::cout << command << std::endl;
+}
+
+
+int execute_command(std::string &command) {
+  auto tokens = tokenize(command);
+  if (tokens.empty()) return 0;
+
+  const std::string &keyword = tokens[0];
+  auto path = find_executable(keyword);
+
+  if (path.has_value()) {
+    run_external(tokens);
+    return 0;
+  } else {
+    error_message(keyword);
     return 1;
   }
 }
