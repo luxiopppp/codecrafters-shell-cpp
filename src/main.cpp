@@ -32,6 +32,7 @@ std::unordered_map<std::string, CommandHandler> builtins = {
     std::cout << std::endl;
   }},
   {"type", type_command},
+  {"pwd", print_working_directory},
 };
 
 void run_external(const std::vector<std::string> &tokens) {
@@ -116,6 +117,10 @@ void type_command(const std::vector<std::string> &args) {
 void echo_command(std::string command) {
   command.erase(0,5);
   std::cout << command << std::endl;
+}
+
+void print_working_directory() {
+  std::cout << "hola!" << std::endl;
 }
 
 void execute_command(const std::vector<std::string> &args) {
