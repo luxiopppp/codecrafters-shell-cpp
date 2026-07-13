@@ -17,7 +17,7 @@
 
 void type_command(const std::vector<std::string>& args);
 void echo_command(const std::vector<std::string>& args);
-void exit_command(const std::vector<std::string>& args);
+void print_working_directory(const std::vector<std::string>&);
 void execute_command(const std::vector<std::string>& args);
 
 using CommandHandler = std::function<void(const std::vector<std::string>&)>;
@@ -119,8 +119,8 @@ void echo_command(std::string command) {
   std::cout << command << std::endl;
 }
 
-void print_working_directory() {
-  std::cout << "hola!" << std::endl;
+void print_working_directory(const std::vector<std::string>&) {
+  std::cout << "hola!!" << std::endl;
 }
 
 void execute_command(const std::vector<std::string> &args) {
