@@ -2,18 +2,37 @@
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <iterator>
 #include <optional>
 #include <ostream>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 #include <unistd.h>
 #include <sys/wait.h>
 
-std::vector<std::string> valid_commands = {"exit", "echo", "type"};
+void type_command(const std::vector<std::string>& args);
+void echo_command(const std::vector<std::string>& args);
+void exit_command(const std::vector<std::string>& args);
+void execute_command(const std::vector<std::string>& args);
+
+using CommandHandler = std::function<void(const std::vector<std::string>&)>;
+extern std::unordered_map<std::string, CommandHandler> builtins;
+
+std::unordered_map<std::string, CommandHandler> builtins = {
+  {"echo", [](const std::vector<std::string> &args) {
+    for (size_t i = 1; i < args.size(); ++i) {
+      std::cout << args[i];
+      if (i+1 < args.size()) std::cout << " ";
+    }
+    std::cout << std::endl;
+  }},
+  {"type", type_command},
+};
 
 void run_external(const std::vector<std::string> &tokens) {
   std::vector<char*> argv;
@@ -71,11 +90,16 @@ void error_message(std::string command) {
   std::cout << command << ": command not found" << std::endl;
 }
 
-void type_command(std::string command) {
-  command.erase(0,5);
-  auto it = std::find(std::begin(valid_commands), std::end(valid_commands), command);
+void type_command(const std::vector<std::string> &args) {
+  if (args.size() < 2) {
+    std::cout << "type: missing argument" << std::endl;
+    return;
+  }
+
+  const std::string command = args[1];
+  auto it = builtins.find(command);
   
-  if (it != std::end(valid_commands)) {
+  if (it != builtins.end()) {
     std::cout << command << " is a shell builtin" << std::endl;
     return;
   } 
@@ -94,20 +118,35 @@ void echo_command(std::string command) {
   std::cout << command << std::endl;
 }
 
+void execute_command(const std::vector<std::string> &args) {
+  if (args.empty()) return;
 
-int execute_command(std::string &command) {
-  auto tokens = tokenize(command);
-  if (tokens.empty()) return 0;
+  const std::string &keyword = args[0];
+  
+  auto it = builtins.find(keyword);
+  if (it != builtins.end()) {
+    it->second(args);
+    return;
+  } 
 
-  const std::string &keyword = tokens[0];
   auto path = find_executable(keyword);
-
   if (path.has_value()) {
-    run_external(tokens);
-    return 0;
+    run_external(args);
   } else {
     error_message(keyword);
-    return 1;
+  }
+}
+
+void repl() {
+  while (true) {
+    std::cout << "$ ";
+    std::string input;
+    std::getline(std::cin, input);
+
+    if (input == "exit") break;
+    
+    auto tokens = tokenize(input);
+    execute_command(tokens);
   }
 }
 
@@ -115,25 +154,6 @@ int main() {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
-
-  while (true) {
-    std::cout << "$ ";
-
-    std::string input;
-    std::getline(std::cin, input);
-
-    if (input == "exit") {
-      break;
-    }
-    else if (input.substr(0, 5) == "echo ") {
-      echo_command(input);
-    }
-    else if (input.substr(0, 5) == "type ") {
-      type_command(input);    
-    }
-    else { 
-      execute_command(input);
-    }
-  }
-
+  repl();
+  return 0;
 }
