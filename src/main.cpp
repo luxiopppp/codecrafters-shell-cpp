@@ -15,21 +15,24 @@
 #include <unistd.h>
 #include <sys/wait.h>
 
-void type_command(const std::vector<std::string>& args);
-void echo_command(const std::vector<std::string>& args);
-void print_working_directory(const std::vector<std::string>&);
-void execute_command(const std::vector<std::string>& args);
+bool type_command(const std::vector<std::string>& args);
+bool echo_command(const std::vector<std::string>& args);
+bool exit_command(const std::vector<std::string>&);
+bool print_working_directory(const std::vector<std::string>&);
+bool execute_command(const std::vector<std::string>& args);
 
-using CommandHandler = std::function<void(const std::vector<std::string>&)>;
+using CommandHandler = std::function<bool(const std::vector<std::string>&)>;
 extern std::unordered_map<std::string, CommandHandler> builtins;
 
 std::unordered_map<std::string, CommandHandler> builtins = {
+  {"exit", exit_command},
   {"echo", [](const std::vector<std::string> &args) {
     for (size_t i = 1; i < args.size(); ++i) {
       std::cout << args[i];
       if (i+1 < args.size()) std::cout << " ";
     }
     std::cout << std::endl;
+    return true;
   }},
   {"type", type_command},
   {"pwd", print_working_directory},
@@ -87,14 +90,18 @@ std::vector<std::string> tokenize(const std::string &input) {
   return tokens;
 }
 
-void error_message(std::string command) {
+bool error_message(std::string command) {
   std::cout << command << ": command not found" << std::endl;
 }
 
-void type_command(const std::vector<std::string> &args) {
+bool exit_command(const std::vector<std::string> &) {
+  ;
+}
+
+bool type_command(const std::vector<std::string> &args) {
   if (args.size() < 2) {
     std::cout << "type: missing argument" << std::endl;
-    return;
+    return true;
   }
 
   const std::string command = args[1];
@@ -102,7 +109,7 @@ void type_command(const std::vector<std::string> &args) {
   
   if (it != builtins.end()) {
     std::cout << command << " is a shell builtin" << std::endl;
-    return;
+    return true;
   } 
 
   auto path = find_executable(command);
@@ -112,26 +119,30 @@ void type_command(const std::vector<std::string> &args) {
   else {
     std::cout << command << ": not found" << std::endl;
   }
+
+  return true;
 }
 
-void echo_command(std::string command) {
+bool echo_command(std::string command) {
   command.erase(0,5);
   std::cout << command << std::endl;
+  return true;
 }
 
-void print_working_directory(const std::vector<std::string>&) {
+bool print_working_directory(const std::vector<std::string>&) {
   std::cout << std::filesystem::current_path().string() << std::endl;
+  return true;
 }
 
-void execute_command(const std::vector<std::string> &args) {
-  if (args.empty()) return;
+bool execute_command(const std::vector<std::string> &args) {
+  if (args.empty()) return true;
 
   const std::string &keyword = args[0];
   
   auto it = builtins.find(keyword);
   if (it != builtins.end()) {
     it->second(args);
-    return;
+    return true;
   } 
 
   auto path = find_executable(keyword);
@@ -140,6 +151,8 @@ void execute_command(const std::vector<std::string> &args) {
   } else {
     error_message(keyword);
   }
+
+  return true;
 }
 
 void repl() {
