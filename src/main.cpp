@@ -84,7 +84,7 @@ std::vector<std::string> tokenize(const std::string &input) {
   for (size_t i = 0; i < input.size(); i++) {
     char c = input[i];
 
-    if (c == '\"') {
+    if (c == '\"' && !inside_squotes) {
       inside_dquotes = !inside_dquotes;
       continue;
     }
