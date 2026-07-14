@@ -78,15 +78,21 @@ std::optional<std::string> find_executable(const std::string &command) {
 std::vector<std::string> tokenize(const std::string &input) {
   std::vector<std::string> tokens;
   std::string current_token;
-  bool inside_quotes = false;
+  bool inside_squotes = false;
+  bool inside_dquotes = false;
 
   for (char c : input) {
-    if (c == '\'') {
-      inside_quotes = !inside_quotes;
+    if (c == '\"') {
+      inside_dquotes = !inside_dquotes;
+      continue;
+    }
+
+    if (c == '\'' && !inside_dquotes) {
+      inside_squotes = !inside_squotes;
       continue;
     }
   
-    if (c == ' ' && !inside_quotes) {
+    if (c == ' ' && (!inside_dquotes || !inside_squotes)) {
       if (!current_token.empty()) {
         tokens.push_back(current_token);
         current_token.clear();
