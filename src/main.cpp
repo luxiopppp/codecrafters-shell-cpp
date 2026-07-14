@@ -19,6 +19,7 @@ bool type_command(const std::vector<std::string>& args);
 bool echo_command(const std::vector<std::string>& args);
 bool exit_command(const std::vector<std::string>&);
 bool print_working_directory(const std::vector<std::string>&);
+bool cd_command(const std::vector<std::string>& args);
 bool execute_command(const std::vector<std::string>& args);
 
 using CommandHandler = std::function<bool(const std::vector<std::string>&)>;
@@ -29,6 +30,7 @@ std::unordered_map<std::string, CommandHandler> builtins = {
   {"echo", echo_command},
   {"type", type_command},
   {"pwd", print_working_directory},
+  {"cd", cd_command},
 };
 
 void run_external(const std::vector<std::string> &tokens) {
@@ -146,6 +148,21 @@ bool execute_command(const std::vector<std::string> &args) {
     run_external(args);
   } else {
     error_message(keyword);
+  }
+
+  return true;
+}
+
+bool cd_command(const std::vector<std::string>& args) {
+  if (args.size() < 2) {
+    std::cout << "cd: missing argument" << std::endl;
+    return true;
+  }
+
+  if (std::filesystem::is_directory(args[1])) {
+    std::filesystem::current_path(args[1]);
+  } else {
+    std::cout << "cd: " << args[1] << ": No such file or directory" << std::endl;
   }
 
   return true;
