@@ -109,6 +109,16 @@ std::vector<std::string> tokenize(const std::string &input) {
       }
       continue;
     }
+    
+    if (c == '\\' && inside_dquotes) {
+      if (i+1 < input.size() && (input[i+1] == '\"' || input[i+1] == '\\')) {
+        current_token += input[i+1];
+        i++;
+      } else {
+        current_token += c;
+      }
+      continue;
+    }
 
     current_token += c;
   }
