@@ -20,6 +20,9 @@ bool pwd_command(const std::vector<std::string>&);
 bool cd_command(const std::vector<std::string>& args);
 bool execute_command(const std::vector<std::string>& args);
 
+
+bool redirect(const std::string &filepath, int target_fd);
+
 using CommandHandler = std::function<bool(const std::vector<std::string>&)>;
 extern std::unordered_map<std::string, CommandHandler> builtins;
 
@@ -31,7 +34,7 @@ std::unordered_map<std::string, CommandHandler> builtins = {
   {"cd", cd_command},
 };
 
-void run_external(const std::vector<std::string> &tokens, std::string output_file) {
+void run_external(const std::vector<std::string> &tokens, const std::string &stdout_file, const std::string &stderr_file) {
   std::vector<char*> argv;
   for (const auto &token : tokens) {
     argv.push_back(const_cast<char*>(token.c_str()));
@@ -41,11 +44,16 @@ void run_external(const std::vector<std::string> &tokens, std::string output_fil
   pid_t pid = fork();
 
   if (pid == 0) {
-    if (!output_file.empty()) {
-      int fd = open(output_file.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-      if (fd != -1) {
-        dup2(fd, STDOUT_FILENO);
-        close(fd);
+    if (!stdout_file.empty()) {
+      if (!redirect(stdout_file, STDOUT_FILENO)) {
+        std::cerr << "cannot open " << stdout_file << std::endl;
+        std::exit(1);
+      }
+    }
+    if (!stderr_file.empty()) {
+      if (!redirect(stderr_file, STDERR_FILENO)) {
+        std::cerr << "cannot open " << stderr_file << std::endl;
+        std::exit(1);
       }
     }
     execvp(argv[0], argv.data());
@@ -58,6 +66,16 @@ void run_external(const std::vector<std::string> &tokens, std::string output_fil
   } else {
     std::cerr << "fork failed" << std::endl;
   }
+}
+
+bool redirect(const std::string &filepath, int target_fd) {
+  int fd = open(filepath.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0664);
+  if (fd == -1) {
+    return false;
+  }
+  dup2(fd, target_fd);
+  close(fd);
+  return true;
 }
 
 std::optional<std::string> find_executable(const std::string &command) {
@@ -186,14 +204,20 @@ bool pwd_command(const std::vector<std::string>&) {
 bool execute_command(const std::vector<std::string> &args) {
   if (args.empty()) return true;
 
-  std::string output_file;
+  std::string stdout_file;
+  std::string stderr_file;
   std::vector<std::string> command_args;
 
   for (size_t i = 0; i < args.size(); ++i) {
     std::string a = args[i];
     if (a == ">" || a == "1>") {
       if (i+1 < args.size()) {
-        output_file = args[i+1];
+        stdout_file = args[i+1];
+      }
+      break;
+    } else if (a == "2>") {
+      if (i+1 < args.size()) {
+        stderr_file = args[i+1];
       }
       break;
     }
@@ -206,28 +230,43 @@ bool execute_command(const std::vector<std::string> &args) {
   
   auto it = builtins.find(keyword);
   if (it != builtins.end()) {
-    if (!output_file.empty()) {
-      int oldfd = dup(STDOUT_FILENO);
-      int fd = open(output_file.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0664);
-      if (fd == -1) {
-        std::cerr << "cannot open " << output_file << std::endl;
+    int oldfd_stdout = -1;
+    int oldfd_stderr = -1;
+    
+    if (!stdout_file.empty()) {
+      oldfd_stdout = dup(STDOUT_FILENO);
+      if (!redirect(stdout_file, STDOUT_FILENO)) {
+        std::cerr << "cannot open " << stdout_file << std::endl;
         return true;
       }
-      dup2(fd, STDOUT_FILENO);
-      close(fd);
-
-      bool res = it->second(command_args);
-
-      dup2(oldfd, STDOUT_FILENO);
-      close(oldfd);
-      return res;
     }
-    return it->second(command_args);
+
+    if (!stderr_file.empty()) {
+      oldfd_stderr = dup(STDERR_FILENO);
+      if (!redirect(stderr_file, STDERR_FILENO)) {
+        std::cerr << "cannot open " << stderr_file << std::endl;
+        return true;
+      }
+    }
+
+    bool res = it->second(command_args);
+
+    if (oldfd_stdout != -1) {
+      dup2(oldfd_stdout, STDOUT_FILENO);
+      close(oldfd_stdout);
+    }
+
+    if (oldfd_stderr != -1) {
+      dup2(oldfd_stderr, STDERR_FILENO);
+      close(oldfd_stderr);
+    }
+
+    return res;
   } 
 
   auto path = find_executable(keyword);
   if (path.has_value()) {
-    run_external(command_args, output_file);
+    run_external(command_args, stdout_file, stderr_file);
   } else {
     error_message(keyword);
   }
