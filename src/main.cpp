@@ -1,16 +1,14 @@
-#include <algorithm>
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
+#include <fcntl.h>
 #include <functional>
 #include <iostream>
-#include <iterator>
 #include <optional>
 #include <ostream>
 #include <sstream>
 #include <string>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 #include <unistd.h>
 #include <sys/wait.h>
@@ -18,7 +16,7 @@
 bool type_command(const std::vector<std::string>& args);
 bool echo_command(const std::vector<std::string>& args);
 bool exit_command(const std::vector<std::string>&);
-bool print_working_directory(const std::vector<std::string>&);
+bool pwd_command(const std::vector<std::string>&);
 bool cd_command(const std::vector<std::string>& args);
 bool execute_command(const std::vector<std::string>& args);
 
@@ -29,11 +27,11 @@ std::unordered_map<std::string, CommandHandler> builtins = {
   {"exit", exit_command},
   {"echo", echo_command},
   {"type", type_command},
-  {"pwd", print_working_directory},
+  {"pwd", pwd_command},
   {"cd", cd_command},
 };
 
-void run_external(const std::vector<std::string> &tokens) {
+void run_external(const std::vector<std::string> &tokens, std::string output_file) {
   std::vector<char*> argv;
   for (const auto &token : tokens) {
     argv.push_back(const_cast<char*>(token.c_str()));
@@ -43,6 +41,13 @@ void run_external(const std::vector<std::string> &tokens) {
   pid_t pid = fork();
 
   if (pid == 0) {
+    if (!output_file.empty()) {
+      int fd = open(output_file.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+      if (fd != -1) {
+        dup2(fd, STDOUT_FILENO);
+        close(fd);
+      }
+    }
     execvp(argv[0], argv.data());
 
     std::cerr << "execvp failed" << std::endl;
@@ -173,7 +178,7 @@ bool echo_command(const std::vector<std::string>& args) {
   return true;
 }
 
-bool print_working_directory(const std::vector<std::string>&) {
+bool pwd_command(const std::vector<std::string>&) {
   std::cout << std::filesystem::current_path().string() << std::endl;
   return true;
 }
@@ -181,16 +186,48 @@ bool print_working_directory(const std::vector<std::string>&) {
 bool execute_command(const std::vector<std::string> &args) {
   if (args.empty()) return true;
 
-  const std::string &keyword = args[0];
+  std::string output_file;
+  std::vector<std::string> command_args;
+
+  for (size_t i = 0; i < args.size(); ++i) {
+    std::string a = args[i];
+    if (a == ">" || a == "1>") {
+      if (i+1 < args.size()) {
+        output_file = args[i+1];
+      }
+      break;
+    }
+    command_args.push_back(a);
+  }
+
+  if (command_args.empty()) return true;
+
+  const std::string &keyword = command_args[0];
   
   auto it = builtins.find(keyword);
   if (it != builtins.end()) {
-    return it->second(args);
+    if (!output_file.empty()) {
+      int oldfd = dup(STDOUT_FILENO);
+      int fd = open(output_file.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0664);
+      if (fd == -1) {
+        std::cerr << "cannot open " << output_file << std::endl;
+        return true;
+      }
+      dup2(fd, STDOUT_FILENO);
+      close(fd);
+
+      bool res = it->second(command_args);
+
+      dup2(oldfd, STDOUT_FILENO);
+      close(oldfd);
+      return res;
+    }
+    return it->second(command_args);
   } 
 
   auto path = find_executable(keyword);
   if (path.has_value()) {
-    run_external(args);
+    run_external(command_args, output_file);
   } else {
     error_message(keyword);
   }
