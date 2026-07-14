@@ -81,7 +81,9 @@ std::vector<std::string> tokenize(const std::string &input) {
   bool inside_squotes = false;
   bool inside_dquotes = false;
 
-  for (char c : input) {
+  for (size_t i = 0; i < input.size(); i++) {
+    char c = input[i];
+
     if (c == '\"') {
       inside_dquotes = !inside_dquotes;
       continue;
@@ -89,6 +91,14 @@ std::vector<std::string> tokenize(const std::string &input) {
 
     if (c == '\'' && !inside_dquotes) {
       inside_squotes = !inside_squotes;
+      continue;
+    }
+
+    if (c == '\\' && !inside_dquotes && !inside_squotes) {
+      if (i+1 < input.size()) {
+        current_token += input[i+1];
+        i++;
+      }
       continue;
     }
   
