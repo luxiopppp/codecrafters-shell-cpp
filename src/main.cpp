@@ -92,7 +92,7 @@ std::vector<std::string> tokenize(const std::string &input) {
       continue;
     }
   
-    if (c == ' ' && (!inside_dquotes || !inside_squotes)) {
+    if (c == ' ' && !inside_dquotes && !inside_squotes) {
       if (!current_token.empty()) {
         tokens.push_back(current_token);
         current_token.clear();
