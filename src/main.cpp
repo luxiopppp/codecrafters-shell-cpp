@@ -158,8 +158,13 @@ bool cd_command(const std::vector<std::string>& args) {
     std::cout << "cd: missing argument" << std::endl;
     return true;
   }
+  
+  const char* home_path = std::getenv("HOME");
+  if (args[1] == "~") std::filesystem::current_path(home_path);
 
-  if (std::filesystem::is_directory(args[1])) {
+  if (args[1] == "~") {
+    std::filesystem::current_path(home_path);
+  } else if (std::filesystem::is_directory(args[1])) {
     std::filesystem::current_path(args[1]);
   } else {
     std::cout << "cd: " << args[1] << ": No such file or directory" << std::endl;
