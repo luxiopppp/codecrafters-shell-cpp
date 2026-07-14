@@ -77,11 +77,30 @@ std::optional<std::string> find_executable(const std::string &command) {
 
 std::vector<std::string> tokenize(const std::string &input) {
   std::vector<std::string> tokens;
-  std::istringstream stream(input);
-  std::string token;
-  while (stream >> token) {
-    tokens.push_back(token);
+  std::string current_token;
+  bool inside_quotes = false;
+
+  for (char c : input) {
+    if (c == '\'') {
+      inside_quotes = !inside_quotes;
+      continue;
+    }
+  
+    if (c == ' ' && !inside_quotes) {
+      if (!current_token.empty()) {
+        tokens.push_back(current_token);
+        current_token.clear();
+      }
+      continue;
+    }
+
+    current_token += c;
   }
+
+  if (!current_token.empty()) {
+    tokens.push_back(current_token);
+  }
+
   return tokens;
 }
 
@@ -160,7 +179,6 @@ bool cd_command(const std::vector<std::string>& args) {
   }
   
   const char* home_path = std::getenv("HOME");
-  if (args[1] == "~") std::filesystem::current_path(home_path);
 
   if (args[1] == "~") {
     std::filesystem::current_path(home_path);
