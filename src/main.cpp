@@ -259,7 +259,7 @@ bool execute_command(const std::vector<std::string> &args) {
       }
     }
 
-    if (!stderr_file.empty()) {
+    if (!stderr.file.empty()) {
       oldfd_stderr = dup(STDERR_FILENO);
       if (!redirect(stderr, STDERR_FILENO)) {
         std::cerr << "cannot open " << stderr.file << std::endl;
