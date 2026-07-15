@@ -232,11 +232,13 @@ bool execute_command(const std::vector<std::string> &args) {
         stdout.file = args[i+1];
         stdout.append = true;
       }
+      break;
     } else if (a == "2>>") {
       if (i+1 < args.size()) {
         stderr.file = args[i+1];
         stderr.append = true;
       }
+      break;
     }
 
     command_args.push_back(a);
