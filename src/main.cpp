@@ -284,7 +284,7 @@ bool execute_command(const std::vector<std::string> &args) {
 
   auto path = find_executable(keyword);
   if (path.has_value()) {
-    run_external(command_args, stdout_file, stderr_file);
+    run_external(command_args, stdout, stderr);
   } else {
     error_message(keyword);
   }
