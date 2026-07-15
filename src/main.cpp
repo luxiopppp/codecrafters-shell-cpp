@@ -13,6 +13,11 @@
 #include <unistd.h>
 #include <sys/wait.h>
 
+struct Redirection {
+  std::string file;
+  bool append = false;
+};
+
 bool type_command(const std::vector<std::string>& args);
 bool echo_command(const std::vector<std::string>& args);
 bool exit_command(const std::vector<std::string>&);
@@ -20,11 +25,11 @@ bool pwd_command(const std::vector<std::string>&);
 bool cd_command(const std::vector<std::string>& args);
 bool execute_command(const std::vector<std::string>& args);
 
-
-bool redirect(const std::string &filepath, int target_fd);
+bool redirect(const Redirection &redirection, int target_fd);
 
 using CommandHandler = std::function<bool(const std::vector<std::string>&)>;
 extern std::unordered_map<std::string, CommandHandler> builtins;
+
 
 std::unordered_map<std::string, CommandHandler> builtins = {
   {"exit", exit_command},
@@ -34,7 +39,7 @@ std::unordered_map<std::string, CommandHandler> builtins = {
   {"cd", cd_command},
 };
 
-void run_external(const std::vector<std::string> &tokens, const std::string &stdout_file, const std::string &stderr_file) {
+void run_external(const std::vector<std::string> &tokens, const Redirection &stdout, const Redirection &stderr) {
   std::vector<char*> argv;
   for (const auto &token : tokens) {
     argv.push_back(const_cast<char*>(token.c_str()));
@@ -44,15 +49,15 @@ void run_external(const std::vector<std::string> &tokens, const std::string &std
   pid_t pid = fork();
 
   if (pid == 0) {
-    if (!stdout_file.empty()) {
-      if (!redirect(stdout_file, STDOUT_FILENO)) {
-        std::cerr << "cannot open " << stdout_file << std::endl;
+    if (!stdout.file.empty()) {
+      if (!redirect(stdout, STDOUT_FILENO)) {
+        std::cerr << "cannot open " << stdout.file << std::endl;
         std::exit(1);
       }
     }
-    if (!stderr_file.empty()) {
-      if (!redirect(stderr_file, STDERR_FILENO)) {
-        std::cerr << "cannot open " << stderr_file << std::endl;
+    if (!stderr.file.empty()) {
+      if (!redirect(stderr, STDERR_FILENO)) {
+        std::cerr << "cannot open " << stderr.file << std::endl;
         std::exit(1);
       }
     }
@@ -68,8 +73,10 @@ void run_external(const std::vector<std::string> &tokens, const std::string &std
   }
 }
 
-bool redirect(const std::string &filepath, int target_fd) {
-  int fd = open(filepath.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0664);
+bool redirect(const Redirection &redirection, int target_fd) {
+  int write_flag = O_TRUNC;
+  if (redirection.append) write_flag = O_APPEND;
+  int fd = open(redirection.file.c_str(), O_WRONLY | O_CREAT | write_flag , 0664);
   if (fd == -1) {
     return false;
   }
@@ -204,23 +211,34 @@ bool pwd_command(const std::vector<std::string>&) {
 bool execute_command(const std::vector<std::string> &args) {
   if (args.empty()) return true;
 
-  std::string stdout_file;
-  std::string stderr_file;
+  Redirection stdout;
+  Redirection stderr;
   std::vector<std::string> command_args;
 
   for (size_t i = 0; i < args.size(); ++i) {
     std::string a = args[i];
     if (a == ">" || a == "1>") {
       if (i+1 < args.size()) {
-        stdout_file = args[i+1];
+        stdout.file = args[i+1];
       }
       break;
     } else if (a == "2>") {
       if (i+1 < args.size()) {
-        stderr_file = args[i+1];
+        stderr.file = args[i+1];
       }
       break;
+    } else if (a == ">>" || a == "1>>") {
+      if (i+1 < args.size()) {
+        stdout.file = args[i+1];
+        stdout.append = true;
+      }
+    } else if (a == "2>>") {
+      if (i+1 < args.size()) {
+        stderr.file = args[i+1];
+        stderr.append = true;
+      }
     }
+
     command_args.push_back(a);
   }
 
@@ -233,18 +251,18 @@ bool execute_command(const std::vector<std::string> &args) {
     int oldfd_stdout = -1;
     int oldfd_stderr = -1;
     
-    if (!stdout_file.empty()) {
+    if (!stdout.file.empty()) {
       oldfd_stdout = dup(STDOUT_FILENO);
-      if (!redirect(stdout_file, STDOUT_FILENO)) {
-        std::cerr << "cannot open " << stdout_file << std::endl;
+      if (!redirect(stdout, STDOUT_FILENO)) {
+        std::cerr << "cannot open " << stdout.file << std::endl;
         return true;
       }
     }
 
     if (!stderr_file.empty()) {
       oldfd_stderr = dup(STDERR_FILENO);
-      if (!redirect(stderr_file, STDERR_FILENO)) {
-        std::cerr << "cannot open " << stderr_file << std::endl;
+      if (!redirect(stderr, STDERR_FILENO)) {
+        std::cerr << "cannot open " << stderr.file << std::endl;
         return true;
       }
     }
