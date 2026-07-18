@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fcntl.h>
 #include <functional>
@@ -12,6 +13,8 @@
 #include <vector>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <readline/readline.h>
+#include <readline/history.h>
 
 struct Redirection {
   std::string file;
@@ -26,10 +29,11 @@ bool cd_command(const std::vector<std::string>& args);
 bool execute_command(const std::vector<std::string>& args);
 
 bool redirect(const Redirection &redirection, int target_fd);
+char* command_generator(const char* text, int state);
+char** command_completion(const char* text, int start, int end);
 
 using CommandHandler = std::function<bool(const std::vector<std::string>&)>;
 extern std::unordered_map<std::string, CommandHandler> builtins;
-
 
 std::unordered_map<std::string, CommandHandler> builtins = {
   {"exit", exit_command},
@@ -38,6 +42,49 @@ std::unordered_map<std::string, CommandHandler> builtins = {
   {"pwd", pwd_command},
   {"cd", cd_command},
 };
+
+char** command_completion(const char* text, int start, int end) {
+  
+
+  return rl_completion_matches(text, command_generator);
+}
+
+char* command_generator(const char* text, int state) {
+  static std::vector<std::string> matches;
+  static size_t match_index;
+
+  if(!state) {
+    matches.clear();
+    match_index = 0;
+    
+    for (const auto& [nombre, handler] : builtins) {
+      if (nombre.starts_with(text)) {
+        matches.push_back(nombre + ' ');
+      }
+    }
+  }
+
+  if (match_index < matches.size()) {
+    char* match = strdup(matches[match_index].c_str());
+  
+    match_index++;
+    return match;
+  }
+
+  return nullptr;
+}
+
+bool redirect(const Redirection &redirection, int target_fd) {
+  int write_flag = O_TRUNC;
+  if (redirection.append) write_flag = O_APPEND;
+  int fd = open(redirection.file.c_str(), O_WRONLY | O_CREAT | write_flag , 0664);
+  if (fd == -1) {
+    return false;
+  }
+  dup2(fd, target_fd);
+  close(fd);
+  return true;
+}
 
 void run_external(const std::vector<std::string> &tokens, const Redirection &stdout, const Redirection &stderr) {
   std::vector<char*> argv;
@@ -71,18 +118,6 @@ void run_external(const std::vector<std::string> &tokens, const Redirection &std
   } else {
     std::cerr << "fork failed" << std::endl;
   }
-}
-
-bool redirect(const Redirection &redirection, int target_fd) {
-  int write_flag = O_TRUNC;
-  if (redirection.append) write_flag = O_APPEND;
-  int fd = open(redirection.file.c_str(), O_WRONLY | O_CREAT | write_flag , 0664);
-  if (fd == -1) {
-    return false;
-  }
-  dup2(fd, target_fd);
-  close(fd);
-  return true;
 }
 
 std::optional<std::string> find_executable(const std::string &command) {
@@ -160,13 +195,13 @@ std::vector<std::string> tokenize(const std::string &input) {
   return tokens;
 }
 
+bool exit_command(const std::vector<std::string> &) {
+  return false;
+}
+
 bool error_message(std::string command) {
   std::cout << command << ": command not found" << std::endl;
   return true;
-}
-
-bool exit_command(const std::vector<std::string> &) {
-  return false;
 }
 
 bool type_command(const std::vector<std::string> &args) {
@@ -315,9 +350,7 @@ bool cd_command(const std::vector<std::string>& args) {
 
 void repl() {
   while (true) {
-    std::cout << "$ ";
-    std::string input;
-    std::getline(std::cin, input);
+    std::string input(readline("$ "));
     
     auto tokens = tokenize(input);
     if(!execute_command(tokens)) break;
@@ -328,6 +361,7 @@ int main() {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
+  rl_attempted_completion_function = command_completion;
   repl();
   return 0;
 }
