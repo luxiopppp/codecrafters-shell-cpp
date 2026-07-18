@@ -44,8 +44,6 @@ std::unordered_map<std::string, CommandHandler> builtins = {
 };
 
 char** command_completion(const char* text, int start, int end) {
-  
-
   return rl_completion_matches(text, command_generator);
 }
 
@@ -59,7 +57,7 @@ char* command_generator(const char* text, int state) {
     
     for (const auto& [nombre, handler] : builtins) {
       if (nombre.starts_with(text)) {
-        matches.push_back(nombre + ' ');
+        matches.push_back(nombre);
       }
     }
   }
