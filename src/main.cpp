@@ -7,6 +7,7 @@
 #include <iostream>
 #include <optional>
 #include <ostream>
+#include <set>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -31,6 +32,7 @@ bool execute_command(const std::vector<std::string>& args);
 bool redirect(const Redirection &redirection, int target_fd);
 char* command_generator(const char* text, int state);
 char** command_completion(const char* text, int start, int end);
+std::set<std::string> find_matching_executables(const char* prefix);
 
 using CommandHandler = std::function<bool(const std::vector<std::string>&)>;
 extern std::unordered_map<std::string, CommandHandler> builtins;
@@ -60,6 +62,12 @@ char* command_generator(const char* text, int state) {
         matches.push_back(nombre);
       }
     }
+    
+    auto executables = find_matching_executables(text);
+    for (const auto &exe : executables) {
+        matches.push_back(exe);
+    }
+
   }
 
   if (match_index < matches.size()) {
@@ -116,6 +124,34 @@ void run_external(const std::vector<std::string> &tokens, const Redirection &std
   } else {
     std::cerr << "fork failed" << std::endl;
   }
+}
+
+std::set<std::string> find_matching_executables(const char* prefix) {
+  std::set<std::string> matches;
+
+  const char* path_env = std::getenv("PATH");
+  if (path_env == nullptr) return matches;
+
+
+  std::istringstream path_stream(path_env);
+  std::string dir;
+
+  while (std::getline(path_stream, dir, ':')) {
+    if (std::filesystem::exists(dir) && std::filesystem::is_directory(dir)) {
+      for (const auto &entry : std::filesystem::directory_iterator(dir)) {
+        if (entry.path().filename().string().starts_with(prefix)) {
+          auto perms = std::filesystem::status(entry.path()).permissions();
+          bool executable =
+              (perms & std::filesystem::perms::owner_exec) != std::filesystem::perms::none ||
+              (perms & std::filesystem::perms::group_exec) != std::filesystem::perms::none ||
+              (perms & std::filesystem::perms::others_exec) != std::filesystem::perms::none;
+          if (executable) matches.insert(entry.path().filename().string());
+        }
+      }
+    }
+  }
+
+  return matches;
 }
 
 std::optional<std::string> find_executable(const std::string &command) {
