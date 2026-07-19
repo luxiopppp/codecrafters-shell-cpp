@@ -46,7 +46,17 @@ std::unordered_map<std::string, CommandHandler> builtins = {
 };
 
 char** command_completion(const char* text, int start, int end) {
-  return rl_completion_matches(text, command_generator);
+  char** matches = rl_completion_matches(text, command_generator);
+
+  if (matches != nullptr && matches[0] != nullptr && matches[1] == nullptr) {
+    if (std::filesystem::is_directory(matches[0])) {
+      rl_completion_append_character = '/';
+    } else {
+      rl_completion_append_character = ' ';
+    }
+  }
+
+  return matches;
 }
 
 char* command_generator(const char* text, int state) {
@@ -67,7 +77,6 @@ char* command_generator(const char* text, int state) {
     for (const auto &exe : executables) {
         matches.push_back(exe);
     }
-
   }
 
   if (match_index < matches.size()) {
