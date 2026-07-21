@@ -318,9 +318,6 @@ bool echo_command(const std::vector<std::string>& args) {
     if (i+1 < args.size()) std::cout << ' ';
   }
   std::cout << std::endl;
-  
-  std::cout << std::filesystem::path("ech").parent_path() << std::endl;
-
   return true;
 }
 
