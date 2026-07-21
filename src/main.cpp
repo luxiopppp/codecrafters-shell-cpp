@@ -32,7 +32,9 @@ bool execute_command(const std::vector<std::string>& args);
 bool redirect(const Redirection &redirection, int target_fd);
 char* command_generator(const char* text, int state);
 char** command_completion(const char* text, int start, int end);
+std::set<std::string> find_matching_files(const char* prefix);
 std::set<std::string> find_matching_executables(const char* prefix);
+bool completing_first_word = true;
 
 using CommandHandler = std::function<bool(const std::vector<std::string>&)>;
 extern std::unordered_map<std::string, CommandHandler> builtins;
@@ -46,6 +48,8 @@ std::unordered_map<std::string, CommandHandler> builtins = {
 };
 
 char** command_completion(const char* text, int start, int end) {
+  completing_first_word = (start == 0);
+
   char** matches = rl_completion_matches(text, command_generator);
 
   if (matches != nullptr && matches[0] != nullptr && matches[1] == nullptr) {
@@ -67,15 +71,22 @@ char* command_generator(const char* text, int state) {
     matches.clear();
     match_index = 0;
     
-    for (const auto& [nombre, handler] : builtins) {
-      if (nombre.starts_with(text)) {
-        matches.push_back(nombre);
+    if (completing_first_word) {
+      for (const auto& [nombre, handler] : builtins) {
+        if (nombre.starts_with(text)) {
+          matches.push_back(nombre);
+        }
       }
-    }
-    
-    auto executables = find_matching_executables(text);
-    for (const auto &exe : executables) {
-        matches.push_back(exe);
+      
+      auto executables = find_matching_executables(text);
+      for (const auto &exe : executables) {
+          matches.push_back(exe);
+      }
+    } else {
+      auto files = find_matching_files(text);
+      for (const auto &file : files) {
+          matches.push_back(file);
+      }
     }
   }
 
@@ -133,6 +144,35 @@ void run_external(const std::vector<std::string> &tokens, const Redirection &std
   } else {
     std::cerr << "fork failed" << std::endl;
   }
+}
+
+std::set<std::string> find_matching_files(const char* prefix) {
+  std::set<std::string> matches;
+
+  std::filesystem::path p = std::filesystem::path(prefix);
+  std::string p_dir = p.parent_path().string();
+  std::string p_file = p.filename().string();
+
+  std::string dir;
+  std::string display_prefix;
+
+  if (p_dir == "") {
+    dir = std::filesystem::current_path().string();
+    display_prefix = "";
+  } else {
+    dir = p_dir;
+    display_prefix = p_dir + "/";
+  }
+
+  if (std::filesystem::exists(dir) && std::filesystem::is_directory(dir)) {
+    for (const auto &entry : std::filesystem::directory_iterator(dir)) {
+      if (entry.path().filename().string().starts_with(p_file)) {
+        matches.insert(display_prefix + entry.path().filename().string());
+      }
+    }
+  }
+
+  return matches;
 }
 
 std::set<std::string> find_matching_executables(const char* prefix) {
@@ -278,6 +318,9 @@ bool echo_command(const std::vector<std::string>& args) {
     if (i+1 < args.size()) std::cout << ' ';
   }
   std::cout << std::endl;
+  
+  std::cout << std::filesystem::path("ech").parent_path() << std::endl;
+
   return true;
 }
 
