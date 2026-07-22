@@ -156,6 +156,8 @@ std::set<std::string> find_matching_files(const char* prefix) {
   std::string dir;
   std::string display_prefix;
 
+  std::string match;
+
   if (p_dir == "") {
     dir = std::filesystem::current_path().string();
     display_prefix = "";
@@ -167,7 +169,12 @@ std::set<std::string> find_matching_files(const char* prefix) {
   if (std::filesystem::exists(dir) && std::filesystem::is_directory(dir)) {
     for (const auto &entry : std::filesystem::directory_iterator(dir)) {
       if (entry.path().filename().string().starts_with(p_file)) {
-        matches.insert(display_prefix + entry.path().filename().string());
+        if (std::filesystem::is_directory(entry.path())) {
+          match = display_prefix + entry.path().filename().string() + "/";
+        } else {
+          match = display_prefix + entry.path().filename().string();
+        }
+        matches.insert(match);
       }
     }
   }
