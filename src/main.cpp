@@ -28,6 +28,7 @@ bool exit_command(const std::vector<std::string>&);
 bool pwd_command(const std::vector<std::string>&);
 bool cd_command(const std::vector<std::string>& args);
 bool execute_command(const std::vector<std::string>& args);
+bool complete_command(const std::vector<std::string>& args);
 
 bool redirect(const Redirection &redirection, int target_fd);
 char* command_generator(const char* text, int state);
@@ -45,6 +46,7 @@ std::unordered_map<std::string, CommandHandler> builtins = {
   {"type", type_command},
   {"pwd", pwd_command},
   {"cd", cd_command},
+  {"complete", complete_command},
 };
 
 char** command_completion(const char* text, int start, int end) {
@@ -318,6 +320,10 @@ bool type_command(const std::vector<std::string> &args) {
   }
 
   return true;
+}
+
+bool complete_command(const std::vector<std::string>& args) {
+
 }
 
 bool echo_command(const std::vector<std::string>& args) {
