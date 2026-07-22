@@ -54,7 +54,7 @@ char** command_completion(const char* text, int start, int end) {
 
   if (matches != nullptr && matches[0] != nullptr && matches[1] == nullptr) {
     std::string m = matches[0];
-    if (!n.empty() && m.back() == '/') {
+    if (!m.empty() && m.back() == '/') {
       rl_completion_append_character = '\0';
     } else {
       rl_completion_append_character = ' ';
