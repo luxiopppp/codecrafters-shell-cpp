@@ -53,11 +53,12 @@ char** command_completion(const char* text, int start, int end) {
   char** matches = rl_completion_matches(text, command_generator);
 
   if (matches != nullptr && matches[0] != nullptr && matches[1] == nullptr) {
-    // if (std::filesystem::is_directory(matches[0])) {
-    //   rl_completion_append_character = '/';
-    // } else {
+    std::string m = matches[0];
+    if (!n.empty() && m.back() == '/') {
+      rl_completion_append_character = '\0';
+    } else {
       rl_completion_append_character = ' ';
-    // }
+    }
   }
 
   return matches;
