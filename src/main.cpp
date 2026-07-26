@@ -323,7 +323,18 @@ bool type_command(const std::vector<std::string> &args) {
 }
 
 bool complete_command(const std::vector<std::string>& args) {
+  if (args.size() < 2) {
+    std::cout << "complete: missing argument" << std::endl;
+    return true;
+  }
 
+  const std::string flag = args[1];
+  
+  if (flag == "-p" && args.size() > 2) {
+    std::cout << "complete: " << args[2] << ": no completion specification" << std::endl;
+  }
+
+  return true;
 }
 
 bool echo_command(const std::vector<std::string>& args) {
