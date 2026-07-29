@@ -49,6 +49,8 @@ std::unordered_map<std::string, CommandHandler> builtins = {
   {"complete", complete_command},
 };
 
+std::unordered_map<std::string, std::string> completions;
+
 char** command_completion(const char* text, int start, int end) {
   completing_first_word = (start == 0);
 
@@ -330,8 +332,19 @@ bool complete_command(const std::vector<std::string>& args) {
 
   const std::string flag = args[1];
   
-  if (flag == "-p" && args.size() > 2) {
-    std::cout << "complete: " << args[2] << ": no completion specification" << std::endl;
+  if (flag == "-p") {
+    auto c = completions.find(args[2]);
+    
+    if (c == completions.end()) {
+      std::cout << "complete: " << args[2] << ": no completion specification" << std::endl;
+      return true;
+    }
+
+    std::cout << "complete -C '" << c->second << "' "<< c->first << std::endl;
+  } else if (flag == "-C") {
+    if (args.size() >= 4) {
+      completions.insert({ std::string(args[3]), args[2] });
+    }
   }
 
   return true;
